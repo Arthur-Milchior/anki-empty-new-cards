@@ -5,7 +5,7 @@
 # Anki add-on number: 1402327111
 
 import aqt
-from anki.collection import _Collection
+import aqt.emptycards
 from anki.consts import MODEL_STD
 from anki.utils import ids2str
 from aqt import mw
@@ -47,11 +47,11 @@ def tag(cids):
     # deleting tags of cards currently having it
     nids_to_tag_to_remove = dict()
     nids_to_tag_to_add = dict()
-    nids = mw.col.findNotes("tag:empty_card_*")
+    nids = mw.col.find_notes("tag:empty_card_*")
     for nid in nids:
         nids_to_tag_to_remove[nid] = set()
         deleted = False
-        note = mw.col.getNote(nid)
+        note = mw.col.get_note(nid)
         for tag in note.tags:
             if tag.startswith("empty_card_"):
                 nids_to_tag_to_remove[nid].add(tag)
@@ -59,8 +59,8 @@ def tag(cids):
     toKeepCids = mw.col.db.list(
         "select id from cards where (type!=0 and (id in "+ids2str(cids)+"))")
     for cid in toKeepCids:
-        card = mw.col.getCard(cid)
-        model = card.model()
+        card = mw.col.get_card(cid)
+        model = card.note_type()
         if model["type"] == MODEL_STD:
             tmpls = model["tmpls"]
             tmpl = tmpls[card.ord]
@@ -83,13 +83,13 @@ def tag(cids):
 
     nb_added = 0
     for nid in set(nids_to_tag_to_add.keys()) | set(nids_to_tag_to_remove.keys()):
-        note = mw.col.getNote(nid)
+        note = mw.col.get_note(nid)
         for tag in nids_to_tag_to_add.get(nid, []):
-            note.addTag(tag)
+            note.add_tag(tag)
             nb_added += 1
         for tag in nids_to_tag_to_remove.get(nid, []):
-            note.delTag(tag)
-        note.flush()
+            note.remove_tag(tag)
+        mw.col.update_note(note)
     tooltip(f"Added {nb_added} empty_card_* tags")
 
 
